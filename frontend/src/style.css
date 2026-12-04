@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+@font-face { font-family: 'Nunito'; src: url('./assets/fonts/nunito-v16-latin-regular.woff2') format('woff2'); font-display: swap; }
+:root { font-family: 'Nunito', 'Segoe UI', sans-serif; background: #0c101a; color: #eff4fa; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
