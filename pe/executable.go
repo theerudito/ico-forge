@@ -97,6 +97,67 @@ func ReplaceCopyNoOverwrite(source, iconPath, destination string, fields map[str
 	return saveCopy(source, iconPath, destination, fields, nil, true, false)
 }
 
+// ReplaceInPlace prepares and validates a replacement beside the selected executable
+// before replacing it. Errors before replacement leave the selected file intact.
+func ReplaceInPlace(source, iconPath string, fields map[string]string) error {
+	if !strings.EqualFold(filepath.Ext(source), ".exe") {
+		return fmt.Errorf("input executable must have a .exe extension")
+	}
+	original, err := os.Lstat(source)
+	if err != nil {
+		return err
+	}
+	if !original.Mode().IsRegular() {
+		return fmt.Errorf("input must be a regular file, not a directory or link")
+	}
+	temp, err := os.CreateTemp(filepath.Dir(source), ".ico-exe-*.exe")
+	if err != nil {
+		return fmt.Errorf("cannot create replacement: %w", err)
+	}
+	candidate := temp.Name()
+	if err := temp.Close(); err != nil {
+		os.Remove(candidate)
+		return err
+	}
+	defer os.Remove(candidate)
+	if err := os.Remove(candidate); err != nil {
+		return err
+	}
+	if err := ReplaceCopyNoOverwrite(source, iconPath, candidate, fields); err != nil {
+		return err
+	}
+	if err := os.Chmod(candidate, original.Mode().Perm()); err != nil {
+		return err
+	}
+	current, err := os.Lstat(source)
+	if err != nil || !current.Mode().IsRegular() || !os.SameFile(original, current) ||
+		original.Size() != current.Size() || !original.ModTime().Equal(current.ModTime()) {
+		return fmt.Errorf("selected executable changed before replacement")
+	}
+	backupFile, err := os.CreateTemp(filepath.Dir(source), ".ico-exe-backup-*.exe")
+	if err != nil {
+		return fmt.Errorf("cannot reserve recovery file: %w", err)
+	}
+	backup := backupFile.Name()
+	if err := backupFile.Close(); err != nil {
+		os.Remove(backup)
+		return err
+	}
+	if err := os.Remove(backup); err != nil {
+		return err
+	}
+	if err := replaceSelected(candidate, source, backup); err != nil {
+		if _, statErr := os.Stat(backup); statErr == nil {
+			return fmt.Errorf("cannot replace selected executable: %w; original preserved at %s", err, backup)
+		}
+		return fmt.Errorf("cannot replace selected executable: %w", err)
+	}
+	if err := os.Remove(backup); err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("executable updated but recovery file could not be removed at %s: %w", backup, err)
+	}
+	return nil
+}
+
 // DestinationExists checks that a destination is distinct from the source and safe to replace.
 func DestinationExists(source, destination string) (bool, error) {
 	src, err := filepath.Abs(source)

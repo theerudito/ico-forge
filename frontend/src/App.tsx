@@ -53,7 +53,7 @@ function App() {
     setMessage('')
     try {
       const output = await Save(exe, icon, fields as Record<string, string>)
-      if (output) { setError(false); setMessage(`Saved new executable: ${output}`) }
+      if (output) { setError(false); setMessage(`Updated executable: ${output}`) }
     } catch (e) { setError(true); setMessage(String(e)) }
     finally { setBusy(false) }
   }
@@ -90,7 +90,7 @@ function App() {
         <div className={'editor-grid ' + (selected.length ? '' : 'editor-grid-empty')}>
           <aside className="field-sidebar">
             <div className="panel-title">AVAILABLE FIELDS <span>＋</span></div>
-            <p>Choose the fields for the new copy. Previous icon and version information is replaced, not inherited.</p>
+            <p>Choose the fields to write to the selected executable. Previous icon and version information is replaced, not inherited.</p>
             <div className="available-list">{available.length ? available.map(name =>
               <button key={name} className="add-field" onClick={() => add(name)} type="button"><span className="plus">＋</span>{labels[name]}<span className="add-chevron">→</span></button>
             ) : <div className="empty-sidebar">All fields added ✓</div>}</div>
@@ -111,9 +111,9 @@ function App() {
           </section>}
         </div>
         <div className="export-bar">
-          <div className="export-info"><span className="export-icon">↗</span><span><strong>Replace icon and version details in a new copy</strong><small>Only the selected fields are included. Other resources and the source file stay untouched.</small></span></div>
+          <div className="export-info"><span className="export-icon">↗</span><span><strong>Update the selected executable</strong><small>Replaces its icon and version details. Other resources are preserved; no new copy is created.</small></span></div>
           <button className="save-button" type="button" disabled={!exe || !icon || busy || loading} onClick={save} aria-live="polite">
-            {busy ? <>Saving <span className="saving-spinner" aria-hidden="true" /></> : <>Export executable <span aria-hidden="true">↗</span></>}
+            {busy ? <>Updating <span className="saving-spinner" aria-hidden="true" /></> : <>Update executable <span aria-hidden="true">↗</span></>}
           </button>
         </div>
         {message && <div role="status" className={'feedback ' + (error ? 'feedback-error' : 'feedback-success')}>{message}</div>}

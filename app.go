@@ -74,56 +74,8 @@ func (a *App) save(source, icon string, fields map[string]string) (string, error
 	if !strings.EqualFold(filepath.Ext(icon), ".ico") {
 		return "", fmt.Errorf("choose a .ico file")
 	}
-	if err := pe.ValidateExecutable(source); err != nil {
+	if err := pe.ReplaceInPlace(source, icon, fields); err != nil {
 		return "", err
 	}
-	name := filepath.Base(source)
-	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
-		Title:           "Save a new executable",
-		DefaultFilename: name,
-		Filters:         []runtime.FileFilter{{DisplayName: "Windows executable (*.exe)", Pattern: "*.exe"}},
-	})
-	if err != nil || path == "" {
-		return path, err
-	}
-	return saveSelected(source, icon, path, fields, func() (string, error) {
-		return runtime.MessageDialog(a.ctx, runtime.MessageDialogOptions{
-			Type:          runtime.QuestionDialog,
-			Title:         "Replace existing executable?",
-			Message:       "The selected output already exists. Replace it?",
-			DefaultButton: "No",
-		})
-	})
-}
-
-func saveSelected(source, icon, path string, fields map[string]string, confirm func() (string, error)) (string, error) {
-	exists, err := pe.DestinationExists(source, path)
-	if err != nil {
-		return "", err
-	}
-	if exists {
-		before, err := os.Lstat(path)
-		if err != nil {
-			return "", err
-		}
-		answer, err := confirm()
-		if err != nil {
-			return "", err
-		}
-		if answer != "Yes" {
-			return "", nil
-		}
-		after, err := os.Lstat(path)
-		if err != nil || !after.Mode().IsRegular() || !os.SameFile(before, after) {
-			return "", fmt.Errorf("output changed after confirmation; choose it again")
-		}
-		if err := pe.ReplaceCopy(source, icon, path, fields); err != nil {
-			return "", err
-		}
-		return path, nil
-	}
-	if err := pe.ReplaceCopyNoOverwrite(source, icon, path, fields); err != nil {
-		return "", err
-	}
-	return path, nil
+	return source, nil
 }
